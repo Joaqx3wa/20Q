@@ -1,0 +1,1 @@
+{"name":"20q-retro","private":true,"type":"module","scripts":{"start":"node scripts/serve.mjs","test":"node --test tests/game.test.mjs","data":"node scripts/build-data.mjs"},"engines":{"node":">=20"}}
