@@ -1,9 +1,15 @@
+import {enrich,features} from './everyday.js';
 export const ANSWERS = Object.freeze({yes:1,no:0,unknown:null,sometimes:.5});
 const normalize = s => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 export class Game {
   constructor(knowledge, questions, storage) {
     if(storage===undefined){try{storage=globalThis.localStorage;}catch{storage=null;}}
-    this.storage=storage; this.questions=questions; this.base=knowledge.entities;
+    this.storage=storage;
+    this.questions=[...questions.filter(q=>q.kind!=='taxonomy'),...features];
+    // Taxonomic ancestors are useful import metadata, but not playable
+    // questions: many are duplicates, obscure terms or ambiguous senses.
+    this.questions=this.questions.filter((q,i,all)=>all.findIndex(x=>normalize(x.text)===normalize(q.text))===i);
+    this.base=knowledge.entities.length>=1000?enrich(knowledge.entities):knowledge.entities;
     this.learned=[]; this.profiles={};
     try { const data=JSON.parse(storage?.getItem('20q.learning.v1')||'{}');
       this.learned=(Array.isArray(data.entities)?data.entities:[]).filter(e=>e&&typeof e.name==='string'&&e.traits&&typeof e.traits==='object').slice(0,300);
@@ -11,23 +17,26 @@ export class Game {
     } catch { /* Private browsing and damaged saves must not stop a game. */ }
     this.entities=[...this.base,...this.learned]; this.state='idle';
   }
-  start() {this.history=[];this.rejected=new Set();this.used=new Set();this.question=null;this.guess=null;this.scores=this.entities.map(()=>0);this.guesses=0;this.state='question';this.buildIndex();return this.next();}
-  buildIndex(){const byId=new Map(this.questions.map(q=>[q.id,{q,entries:[]}]));this.entities.forEach((e,index)=>{const ids=e.source==='wordnet'?new Set([...Object.keys(e.traits),...Object.keys(this.profiles[e.id]||{})]):byId.keys();for(const id of ids){const column=byId.get(id);if(!column)continue;const v=this.value(e,id);if(v>0)column.entries.push({index,value:v,entropy:this.entropy(v)});}});this.columns=[...byId.values()];}
-  value(entity,id) { const learned=this.profiles[entity.id]?.[id]; if(learned&&learned.n>=2)return learned.sum/learned.n; const v=entity.traits[id];return typeof v==='number'?v:entity.source==='wordnet'?0:.5; }
+  start() {this.history=[];this.rejected=new Set();this.used=new Set();this.question=null;this.guess=null;this.scores=this.entities.map(e=>Math.log(e.source==='editorial'?300:e.source==='wordnet'?1:100));this.guesses=0;this.state='question';this.buildIndex();return this.next();}
+  buildIndex(){this.columns=this.questions.map(q=>{const baseline=q.id.startsWith('daily-')?.5:0;return {q,baseline,entries:this.entities.map((e,index)=>{const value=this.value(e,q.id);return {index,value:value-baseline,entropy:this.entropy(value)-this.entropy(baseline)};}).filter(x=>x.value!==0)};});}
+  value(entity,id) { const learned=this.profiles[entity.id]?.[id]; if(learned&&learned.n>=2)return learned.sum/learned.n; const v=entity.traits[id];return typeof v==='number'?v:entity.source==='wordnet'&&!id.startsWith('daily-')?0:.5; }
   ranked() {const valid=this.entities.map((entity,index)=>({entity,index,score:this.scores[index]})).filter(x=>!this.rejected.has(x.entity.id));if(!valid.length)return [];const max=Math.max(...valid.map(x=>x.score));let total=0;for(const x of valid){x.weight=Math.exp(x.score-max);total+=x.weight;}for(const x of valid)x.weight/=total;return valid.sort((a,b)=>b.weight-a.weight);}
   next() {
     const ranked=this.ranked();
     if(!ranked.length){this.state='failure';return this.view();}
     const count=this.history.length;
     if(count>=25 || (count>=6 && ranked[0].weight>=.84) || (count>=20 && this.guesses===0))return this.makeGuess(ranked[0].entity);
-    let best=null,bestGain=-1;
+    let best=null,bestGain=-1;const choices=[];
     const weights=new Float64Array(this.entities.length);for(const x of ranked)weights[x.index]=x.weight;
-    for(const {q,entries} of this.columns){if(this.used.has(q.id))continue;let p=0,uncertainty=0;
+    for(const {q,entries,baseline} of this.columns){if(this.used.has(q.id))continue;let p=baseline,uncertainty=this.entropy(baseline);
       for(const {index,value,entropy} of entries){p+=weights[index]*value;uncertainty+=weights[index]*entropy;}
       const gain=this.entropy(p)-uncertainty;
-      if(gain>bestGain){bestGain=gain;best=q;}
+      choices.push({q,gain});if(gain>bestGain){bestGain=gain;best=q;}
     }
     if(!best || bestGain<.006)return this.makeGuess(ranked[0].entity);
+    // Vary only equally informative alternatives, never arbitrary questions.
+    const near=choices.filter(x=>x.gain>=bestGain*.96);
+    best=near[Math.floor(Math.random()*near.length)].q;
     this.question=best;this.used.add(best.id);this.state='question';return this.view();
   }
   entropy(p){return p<=0||p>=1?0:-p*Math.log2(p)-(1-p)*Math.log2(1-p);}

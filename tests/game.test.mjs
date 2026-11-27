@@ -9,4 +9,31 @@ test('5,000 distinct entities with valid traits and all ten categories',()=>{ass
 test('adaptive questions do not repeat and a game ends within 25 questions and three guesses',()=>{for(let i=0;i<bank.entities.length;i+=53){const game=new Game(bank,questions,memory());const target=bank.entities[i];let view=game.start(),steps=0;const asked=new Set();while(['question','guessing'].includes(view.state)){assert.ok(++steps<=28);if(view.state==='question'){assert.ok(!asked.has(game.question.id));asked.add(game.question.id);view=game.answer(game.value(target,game.question.id)>=.5?'yes':'no');}else view=game.answer(game.guess.id===target.id?'yes':'no');}assert.ok(['success','failure'].includes(view.state));assert.ok(view.count<=25);assert.ok(view.guesses<=3);}});
 test('unknown, sometimes and contradictory answers preserve finite scores',()=>{const game=new Game(bank,questions,memory());game.start();for(let i=0;i<25&&game.state==='question';i++)game.answer(['unknown','sometimes','yes','no'][i%4]);assert.ok(game.scores.every(Number.isFinite));assert.ok(game.ranked().every(x=>Number.isFinite(x.weight)));});
 test('rejected guesses remain excluded, and restart clears previous answers',()=>{const tiny={entities:[{id:'a',name:'alfa',traits:{x:1}},{id:'b',name:'beta',traits:{x:0}}]};const game=new Game(tiny,[{id:'x',text:'¿X?'}],memory());game.start();game.answer('yes');assert.equal(game.state,'guessing');const id=game.guess.id;game.answer('no');assert.ok(!game.ranked().some(x=>x.entity.id===id));game.start();assert.equal(game.history.length,0);assert.equal(game.rejected.size,0);assert.equal(game.guess,null);});
-test('local learning persists; invalid and unavailable storage do not crash',()=>{const storage=memory(),game=new Game(bank,questions,storage);game.start();game.answer('yes');assert.equal(game.learn('objeto de prueba','object'),true);const restored=new Game(bank,questions,storage);assert.equal(restored.entities.length,5001);assert.equal(restored.learned[0].name,'objeto de prueba');assert.equal(game.learn('   ','object'),false);const broken={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};const privateGame=new Game(bank,questions,broken);privateGame.start();assert.equal(privateGame.learn('otro objeto','object'),false);});
+test('local learning persists; invalid and unavailable storage do not crash',()=>{const storage=memory(),game=new Game(bank,questions,storage);game.start();game.answer('yes');assert.equal(game.learn('objeto de prueba','object'),true);const restored=new Game(bank,questions,storage);assert.equal(restored.entities.length,restored.base.length+1);assert.equal(restored.learned[0].name,'objeto de prueba');assert.equal(game.learn('   ','object'),false);const broken={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};const privateGame=new Game(bank,questions,broken);privateGame.start();assert.equal(privateGame.learn('otro objeto','object'),false);});
+
+test('ordinary meanings, honest unknowns and non-taxonomic questions',()=>{
+ const game=new Game(bank,questions,null);
+ assert.equal(game.base.find(e=>e.name==='gato').category,'animal');
+ assert.equal(game.value(game.base.find(e=>e.source==='wordnet'),'daily-fur'),.5);
+ assert.ok(!game.questions.some(q=>q.kind==='taxonomy'));
+ assert.equal(new Set(game.questions.map(q=>q.text)).size,game.questions.length);
+});
+
+test('independent everyday answer fixtures are guessed within the limit',()=>{
+ const fixtures=[
+  ['gato','animal','alive fur legs4 pet tail meow home carnivore',''],
+  ['silla','object','home seat','wood plastic'],
+  ['manzana','food','small sweet fruit seeds red round','green'],
+  ['teléfono','technology object','small home electric screen sound pocket plastic communicate keys','photo']
+ ];
+ const game=new Game(bank,questions,null);
+ for(const [name,categories,yes,maybe] of fixtures){
+  const positive=new Set([...categories.split(' '),...yes.split(' ').map(x=>'daily-'+x)]);
+  const sometimes=new Set(maybe.split(' ').map(x=>'daily-'+x));
+  let view=game.start();
+  while(['question','guessing'].includes(view.state)){
+   view=game.state==='guessing'?game.answer(game.guess.name===name?'yes':'no'):game.answer(sometimes.has(game.question.id)?'sometimes':positive.has(game.question.id)?'yes':'no');
+  }
+  assert.equal(view.state,'success',name);assert.ok(view.count<=25);
+ }
+});

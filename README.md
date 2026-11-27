@@ -27,7 +27,11 @@ Contiene **5.000 entidades únicas** y preguntas adaptativas derivadas de relaci
 
 El motor usa probabilidades, ganancia de información y un índice disperso. No elimina definitivamente candidatos por una respuesta contradictoria. DESCONOZCO no altera sus puntuaciones; A VECES favorece las propiedades intermedias aprendidas. El objetivo es 20 preguntas, con un máximo de 25 y tres apuestas.
 
-**Límite del banco inicial:** las relaciones son principalmente taxonómicas. Dos conceptos cercanos pueden compartir propiedades y resultar difíciles de distinguir; las 5.000 entradas no equivalen a 5.000 perfiles revisados manualmente ni garantizan el acierto. El aprendizaje confirma o añade rasgos en el mismo navegador, sin compartirlos entre visitantes. Como siguiente mejora editorial conviene añadir propiedades físicas y de uso, sobre todo para objetos cotidianos. Las traducciones abiertas pueden contener términos poco usuales o sentidos ambiguos.
+El motor de juego añade 132 perfiles editoriales cotidianos con propiedades físicas, de uso y comportamiento (`js/everyday.js`). Reemplaza sentidos ambiguos como «gato» (antes elevador de coche). Las preguntas taxonómicas importadas se conservan como metadatos, pero no se presentan al jugador. Los objetos cotidianos revisados reciben mayor probabilidad inicial. Las propiedades que faltan en los otros objetos son desconocidas, no negativas. Se eligen preguntas por ganancia de información, variando entre alternativas con al menos el 96 % de la ganancia máxima.
+
+**Límite:** 5.000 nombres importados no equivalen a 5.000 perfiles completos. Los conceptos sin propiedades revisadas siguen siendo difíciles de distinguir. El aprendizaje confirma o añade rasgos en el mismo navegador, sin compartirlos entre visitantes. No se promete el rendimiento del original ni se utiliza su red neuronal o su banco propietario.
+
+La selección adaptativa y el aprendizaje por respuestas confirmadas se inspiran en la [FAQ oficial](https://20q.net/faq.html) y la [guía del juego](https://20q.net/quicktour.html). Esta implementación usa inferencia probabilística y ganancia de información, no una copia de la red neuronal original. Las respuestas «desconozco» no actualizan probabilidades; se mantiene un límite de 25 preguntas para terminar la partida.
 
 ## Diseño y compatibilidad
 
