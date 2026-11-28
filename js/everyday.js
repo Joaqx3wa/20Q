@@ -1,6 +1,7 @@
 // Editorial profiles: ordinary interpretations, not scientific definitions.
 // Omitted properties in these complete profiles mean no; ~ means sometimes.
 import {extraFeatures,extraRows} from './expanded-bank.js';
+import {alternativeNames,preferredNames} from './question-language.js';
 export const features = Object.entries({
  small:'¿Cabe en una mano?', large:'¿Es más grande que una persona?', home:'¿Suele encontrarse en una casa?', outside:'¿Se encuentra principalmente al aire libre?',
  electric:'¿Necesita electricidad o pilas para funcionar?', screen:'¿Tiene pantalla?', sound:'¿Produce sonidos durante su uso?', pocket:'¿Se puede llevar en un bolsillo?',
@@ -39,7 +40,7 @@ const rows = [
  ['canguro','animal','alive fur wild tail hop large outside'],
  ['delfín','animal','alive swim wild carnivore tail large'],
  ['ballena','animal','alive swim wild tail large ~carnivore'],
- ['tiburón','animal','alive swim wild carnivore tail large teeth'],
+ ['tiburón','animal','alive swim wild carnivore tail large'],
  ['pez','animal','alive swim tail ~small ~pet'],
  ['tortuga','animal','alive legs4 shell tail ~pet ~swim ~small'],
  ['serpiente','animal','alive long wild carnivore tail outside'],
@@ -170,6 +171,8 @@ export function enrich(entities) {
    }
    if(category==='animal'&&(traits['daily-feathers']===1||traits['daily-fly']===1))traits['daily-wings']=1;
    if(traits['daily-drink']===1)traits['daily-liquid']=1;
+   if(['delfín','ballena','foca','morsa','hipopótamo','cocodrilo'].includes(name))traits['daily-surface']=1;
+   if(['rana','tortuga'].includes(name))traits['daily-surface']=.5;
    if(['tenedor','rastrillo','peine'].includes(name))traits['daily-prongs']=1;
    const care={
      'cepillo de dientes':'hygiene bathroom', 'jabón':'hygiene bathroom skin foam scent',
@@ -178,7 +181,7 @@ export function enrich(entities) {
    };
    for(const tag of (care[name]||'').split(' ').filter(Boolean))traits['daily-'+tag]=1;
    if(traits['daily-bathroom']===1||traits['daily-kitchen']===1||traits['daily-computer']===1)traits['daily-home']=1;
-   const e={id:index<0?'daily-'+norm(name):result[index].id,name,category,source:'editorial',traits};
+   const e={id:index<0?'daily-'+norm(name):result[index].id,name:preferredNames[name]||name,aliases:[name,...(alternativeNames[name]||[])],category,source:'editorial',traits};
    if(index<0)result.push(e);else result[index]=e;
  }
  return result;

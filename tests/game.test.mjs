@@ -35,10 +35,24 @@ test('independent everyday answer fixtures are guessed within the limit',()=>{
   const sometimes=new Set(maybe.split(' ').map(x=>'daily-'+x));
   let view=game.start();
   while(['question','guessing'].includes(view.state)){
+   if(game.state==='question'&&game.question.domain){
+    const mass=game.ranked().filter(x=>x.entity.category===game.question.domain).reduce((sum,x)=>sum+x.weight,0);
+    assert.ok(mass>=.65,'specialized questions must follow evidence');
+   }
    view=game.state==='guessing'?game.answer(game.guess.name===name?'yes':'no'):game.answer(sometimes.has(game.question.id)?'sometimes':positive.has(game.question.id)?'yes':'no');
   }
   assert.equal(view.state,'success',name);assert.ok(view.count<=25);
  }
+});
+
+test('regional aliases reinforce the same object without duplicating it',()=>{
+ const game=new Game(bank,questions,memory());game.start();game.answer('yes');
+ const count=game.entities.length;
+ for(const name of ['grapadora','engrapadora','abrochadora','mouse','ordenador','aguacate','palta','shampoo']){
+  assert.equal(game.learn(name,'object'),true,name);
+  assert.equal(game.entities.length,count,name);
+ }
+ assert.ok(game.base.some(e=>e.name==='engrapadora'&&e.aliases.includes('grapadora')));
 });
 
 test('expanded profiles have valid properties and distinct fingerprints',()=>{

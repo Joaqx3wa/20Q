@@ -1,11 +1,12 @@
 import {enrich,features} from './everyday.js';
+import {readableQuestion} from './question-language.js';
 export const ANSWERS = Object.freeze({yes:1,no:0,unknown:null,sometimes:.5});
 const normalize = s => s.trim().toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 export class Game {
   constructor(knowledge, questions, storage) {
     if(storage===undefined){try{storage=globalThis.localStorage;}catch{storage=null;}}
     this.storage=storage;
-    this.questions=[...questions.filter(q=>q.kind!=='taxonomy'),...features];
+    this.questions=[...questions.filter(q=>q.kind!=='taxonomy'),...features].map(readableQuestion);
     // Taxonomic ancestors are useful import metadata, but not playable
     // questions: many are duplicates, obscure terms or ambiguous senses.
     this.questions=this.questions.filter((q,i,all)=>all.findIndex(x=>normalize(x.text)===normalize(q.text))===i);
@@ -28,7 +29,12 @@ export class Game {
     if(count>=25 || (count>=6 && ranked[0].weight>=.84) || (count>=20 && this.guesses===0))return this.makeGuess(ranked[0].entity);
     let best=null,bestGain=-1;const choices=[];
     const weights=new Float64Array(this.entities.length);for(const x of ranked)weights[x.index]=x.weight;
+    const domainMass={};
+    for(const x of ranked)domainMass[x.entity.category]=(domainMass[x.entity.category]||0)+x.weight;
     for(const {q,entries,baseline} of this.columns){if(this.used.has(q.id))continue;let p=baseline,uncertainty=this.entropy(baseline);
+      // Ask broadly first; only ask about diets, wings, ingredients, etc.
+      // once the answers actually point to that domain.
+      if(q.domain&&(domainMass[q.domain]||0)<.65)continue;
       for(const {index,value,entropy} of entries){p+=weights[index]*value;uncertainty+=weights[index]*entropy;}
       const gain=this.entropy(p)-uncertainty;
       choices.push({q,gain});if(gain>bestGain){bestGain=gain;best=q;}
@@ -55,7 +61,8 @@ export class Game {
   view(){return {state:this.state,question:this.question?.text,guess:this.guess?.name,count:this.history?.length||0,guesses:this.guesses||0};}
   reinforce(entity){const profile=this.profiles[entity.id]||{};for(const {id,value} of this.history){if(value===null)continue;const old=profile[id]||{n:2,sum:this.value(entity,id)*2};profile[id]={n:old.n+1,sum:old.sum+value};}this.profiles[entity.id]=profile;return this.persist();}
   learn(name,category){name=name.trim().replace(/\s+/g,' ').slice(0,60);if(!name)return false;
-    const existing=this.entities.find(e=>normalize(e.name)===normalize(name));if(existing)return this.reinforce(existing);
+    const matches=e=>[e.name,...(e.aliases||[])].some(alias=>normalize(alias)===normalize(name));
+    const existing=this.entities.find(e=>e.source==='editorial'&&matches(e))||this.entities.find(matches);if(existing)return this.reinforce(existing);
     if(this.learned.length>=300)return false;
     const traits={};for(const {id,value} of this.history){if(value!==null)traits[id]=value;}
     traits[category]=1;const entity={id:'local-'+Date.now().toString(36),name,category,traits};this.learned.push(entity);this.entities.push(entity);return this.persist();

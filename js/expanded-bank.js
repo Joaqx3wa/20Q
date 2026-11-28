@@ -1,5 +1,6 @@
 // Hand-authored everyday profiles; ~ denotes a variable/occasional property.
 export const extraFeatures={
+ surface:'¿Tiene que subir a la superficie del agua para respirar?',
  prongs:'¿Tiene varias puntas o dientes alineados?', hygiene:'¿Se usa para el aseo o cuidado personal?', scent:'¿Tiene un aroma añadido o perfume?', skin:'¿Se aplica sobre la piel?', haircare:'¿Se usa para cuidar o arreglar el cabello?',
  sweat:'¿Se usa para evitar el olor del sudor?', spray:'¿Se suele aplicar pulverizándolo?', liquid:'¿Es líquido o gel a temperatura ambiente?', foam:'¿Suele producir espuma al usarlo?',
  face:'¿Se usa principalmente en la cara?', cosmetic:'¿Se usa como maquillaje?', sun:'¿Sirve para proteger la piel del sol?', shave:'¿Se usa para afeitar?', nail:'¿Se usa para cuidar o decorar las uñas?',
