@@ -24,7 +24,10 @@ test('independent everyday answer fixtures are guessed within the limit',()=>{
   ['gato','animal','alive fur legs4 pet tail meow home carnivore',''],
   ['silla','object','home seat','wood plastic'],
   ['manzana','food','small sweet fruit seeds red round','green'],
-  ['teléfono','technology object','small home electric screen sound pocket plastic communicate keys','photo']
+  ['teléfono','technology object','small home electric screen sound pocket plastic communicate keys','photo'],
+  ['desodorante','object','small home hygiene scent skin sweat bathroom','spray liquid plastic'],
+  ['champú','object','home hygiene scent haircare liquid foam bathroom plastic water clean',''],
+  ['perfume','object','small home hygiene scent skin spray liquid glass bathroom','']
  ];
  const game=new Game(bank,questions,null);
  for(const [name,categories,yes,maybe] of fixtures){
@@ -35,5 +38,16 @@ test('independent everyday answer fixtures are guessed within the limit',()=>{
    view=game.state==='guessing'?game.answer(game.guess.name===name?'yes':'no'):game.answer(sometimes.has(game.question.id)?'sometimes':positive.has(game.question.id)?'yes':'no');
   }
   assert.equal(view.state,'success',name);assert.ok(view.count<=25);
+ }
+});
+
+test('expanded profiles have valid properties and distinct fingerprints',()=>{
+ const game=new Game(bank,questions,null),ids=new Set(game.questions.map(q=>q.id));
+ const profiles=game.base.filter(e=>e.source==='editorial');
+ assert.ok(profiles.length>=368);
+ const fingerprints=new Set();
+ for(const e of profiles){
+  for(const [id,v] of Object.entries(e.traits)){assert.ok(ids.has(id),e.name+': '+id);assert.ok([0,.5,1].includes(v));}
+  const signature=JSON.stringify(e.traits);assert.ok(!fingerprints.has(signature),e.name);fingerprints.add(signature);
  }
 });

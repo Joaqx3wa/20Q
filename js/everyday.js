@@ -1,5 +1,6 @@
 // Editorial profiles: ordinary interpretations, not scientific definitions.
 // Omitted properties in these complete profiles mean no; ~ means sometimes.
+import {extraFeatures,extraRows} from './expanded-bank.js';
 export const features = Object.entries({
  small:'¿Cabe en una mano?', large:'¿Es más grande que una persona?', home:'¿Suele encontrarse en una casa?', outside:'¿Se encuentra principalmente al aire libre?',
  electric:'¿Necesita electricidad o pilas para funcionar?', screen:'¿Tiene pantalla?', sound:'¿Produce sonidos durante su uso?', pocket:'¿Se puede llevar en un bolsillo?',
@@ -16,6 +17,7 @@ export const features = Object.entries({
  leaves:'¿Tiene hojas?', flower:'¿Tiene flores vistosas?', thorns:'¿Tiene espinas?', grow:'¿Crece en la tierra?', seat:'¿Sirve para sentarse?', sleep:'¿Sirve para dormir?', lock:'¿Se usa para abrir o cerrar una cerradura?',
  rain:'¿Sirve para proteger de la lluvia?', photo:'¿Sirve para tomar fotos?', air:'¿Transporta personas por el aire?', track:'¿Circula sobre raíles?', pedals:'¿Se mueve con pedales?', engine:'¿Tiene motor?',
  sport:'¿Se utiliza para practicar deporte?', bounce:'¿Puede botar contra el suelo?', sticky:'¿Sirve para pegar cosas?', erase:'¿Sirve para borrar?', teeth:'¿Se usa para cuidar los dientes?', handle:'¿Tiene un asa para sujetarlo?'
+ ,...extraFeatures
 }).map(([id,text])=>({id:'daily-'+id,text,kind:'everyday'}));
 
 const rows = [
@@ -156,12 +158,26 @@ const rows = [
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 export function enrich(entities) {
  const result=entities.map(e=>({...e}));
- for(const [name,category,tags] of rows){
+ for(const [name,category,tags] of [...rows,...extraRows]){
    const index=result.findIndex(e=>norm(e.name)===norm(name));
    const traits=Object.fromEntries(features.map(q=>[q.id,0]));
    // Replace ambiguous dictionary senses (e.g. gato = car jack).
    for(const c of ['animal','plant','mineral','object','food','technology','tool','transport','place','concept'])traits[c]=Number(c===category || c==='object'&&['technology','tool','transport'].includes(category));
-   for(const tag of tags.split(' '))traits['daily-'+tag.replace(/^~/,'')]=tag.startsWith('~')?.5:1;
+   for(const tag of tags.split(' ')){
+     const id='daily-'+tag.replace(/^~/,'');
+     if(!(id in traits))throw new Error('Unknown property: '+id);
+     traits[id]=tag.startsWith('~')?.5:1;
+   }
+   if(category==='animal'&&(traits['daily-feathers']===1||traits['daily-fly']===1))traits['daily-wings']=1;
+   if(traits['daily-drink']===1)traits['daily-liquid']=1;
+   if(['tenedor','rastrillo','peine'].includes(name))traits['daily-prongs']=1;
+   const care={
+     'cepillo de dientes':'hygiene bathroom', 'jabón':'hygiene bathroom skin foam scent',
+     'toalla':'hygiene bathroom absorb', 'gafas':'lens', 'binoculares':'lens',
+     'guantes de limpieza':'hygiene', 'cuchillo':'sharp',
+   };
+   for(const tag of (care[name]||'').split(' ').filter(Boolean))traits['daily-'+tag]=1;
+   if(traits['daily-bathroom']===1||traits['daily-kitchen']===1||traits['daily-computer']===1)traits['daily-home']=1;
    const e={id:index<0?'daily-'+norm(name):result[index].id,name,category,source:'editorial',traits};
    if(index<0)result.push(e);else result[index]=e;
  }
