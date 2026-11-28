@@ -1,5 +1,6 @@
 // Hand-authored everyday profiles; ~ denotes a variable/occasional property.
 export const extraFeatures={
+ directplug:'¿Se conecta directamente a un puerto de la computadora, sin cable?',
  surface:'¿Tiene que subir a la superficie del agua para respirar?',
  prongs:'¿Tiene varias puntas o dientes alineados?', hygiene:'¿Se usa para el aseo o cuidado personal?', scent:'¿Tiene un aroma añadido o perfume?', skin:'¿Se aplica sobre la piel?', haircare:'¿Se usa para cuidar o arreglar el cabello?',
  sweat:'¿Se usa para evitar el olor del sudor?', spray:'¿Se suele aplicar pulverizándolo?', liquid:'¿Es líquido o gel a temperatura ambiente?', foam:'¿Suele producir espuma al usarlo?',
@@ -66,7 +67,7 @@ export const extraRows=[
  ['ratón de computadora','technology','small home electric plastic keys computer ~cable'],
  ['monitor','technology','home electric screen plastic computer'],
  ['impresora','technology','home electric plastic paper print sound computer'],
- ['memoria USB','technology','small electric plastic storage computer pocket'],
+ ['memoria USB','technology','small electric ~plastic ~metal ~long storage computer pocket directplug'],
  ['disco duro','technology','small electric metal storage computer'],
  ['cargador','technology','small electric battery cable plastic'],
  ['pila','technology','small electric battery metal ~long pocket'],

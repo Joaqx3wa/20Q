@@ -1,5 +1,8 @@
 // Keep IDs stable so saved learning survives wording improvements.
 const wording={
+ technology:'¿Es un aparato o accesorio electrónico?',
+ 'daily-electric':'¿Necesita energía eléctrica, aunque la reciba de otro aparato?',
+ 'daily-storage':'¿Sirve para guardar documentos, fotos u otros archivos?',
  object:'¿Es un objeto fabricado por las personas?',
  'daily-home':'¿Es común encontrarlo dentro de una casa?',
  'daily-outside':'¿Normalmente se encuentra al aire libre?',
@@ -64,7 +67,7 @@ export const alternativeNames={
  toronja:['pomelo'],
  papa:['patata'],
  'control remoto':['mando a distancia'],
- 'memoria USB':['pendrive','memoria flash'],
+ 'memoria USB':['USB','pendrive','memoria flash','unidad USB','memoria flash USB'],
  'lejía':['cloro','lavandina'],
  'camiseta':['playera','remera','polo'],
  'bolígrafo':['lapicero','pluma'],

@@ -24,7 +24,7 @@ test('independent everyday answer fixtures are guessed within the limit',()=>{
   ['gato','animal','alive fur legs4 pet tail meow home carnivore',''],
   ['silla','object','home seat','wood plastic'],
   ['manzana','food','small sweet fruit seeds red round','green'],
-  ['teléfono','technology object','small home electric screen sound pocket plastic communicate keys','photo'],
+  ['teléfono','technology object','small home electric screen sound pocket plastic communicate keys storage','photo'],
   ['desodorante','object','small home hygiene scent skin sweat bathroom','spray liquid plastic'],
   ['champú','object','home hygiene scent haircare liquid foam bathroom plastic water clean',''],
   ['perfume','object','small home hygiene scent skin spray liquid glass bathroom','']
@@ -48,11 +48,34 @@ test('independent everyday answer fixtures are guessed within the limit',()=>{
 test('regional aliases reinforce the same object without duplicating it',()=>{
  const game=new Game(bank,questions,memory());game.start();game.answer('yes');
  const count=game.entities.length;
- for(const name of ['grapadora','engrapadora','abrochadora','mouse','ordenador','aguacate','palta','shampoo']){
+ for(const name of ['grapadora','engrapadora','abrochadora','mouse','ordenador','aguacate','palta','shampoo','USB','pendrive','unidad USB']){
   assert.equal(game.learn(name,'object'),true,name);
   assert.equal(game.entities.length,count,name);
  }
  assert.ok(game.base.some(e=>e.name==='engrapadora'&&e.aliases.includes('grapadora')));
+});
+
+test('USB is guessed across materials, shapes and one misunderstood answer',()=>{
+ const originalRandom=Math.random;
+ try{
+  for(let seed=1;seed<=3;seed++){
+   let state=seed;Math.random=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+   for(const variation of [
+    {plastic:'yes',metal:'no',long:'no'},
+    {plastic:'no',metal:'yes',long:'yes'},
+    {plastic:'yes',metal:'yes',long:'yes',electric:'no'},
+    {plastic:'sometimes',metal:'sometimes',long:'sometimes',technology:'no'}
+   ]){
+    const positive=new Set(['object','technology','daily-small','daily-home','daily-electric','daily-storage','daily-computer','daily-pocket','daily-directplug']);
+    const game=new Game(bank,questions,null);let view=game.start();
+    while(['question','guessing'].includes(view.state)){
+     if(game.state==='guessing')view=game.answer(game.guess.name==='memoria USB'?'yes':'no');
+     else{const id=game.question.id;view=game.answer(variation[id.replace(/^daily-/,'')]||(positive.has(id)?'yes':'no'));}
+    }
+    assert.equal(view.state,'success',JSON.stringify({seed,variation}));assert.ok(view.count<=25);
+   }
+  }
+ }finally{Math.random=originalRandom;}
 });
 
 test('expanded profiles have valid properties and distinct fingerprints',()=>{

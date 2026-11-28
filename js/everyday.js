@@ -171,6 +171,8 @@ export function enrich(entities) {
    }
    if(category==='animal'&&(traits['daily-feathers']===1||traits['daily-fly']===1))traits['daily-wings']=1;
    if(traits['daily-drink']===1)traits['daily-liquid']=1;
+   if(['teléfono','computadora','tableta','cámara','consola de videojuegos'].includes(name))traits['daily-storage']=1;
+   if(['reloj inteligente','dron'].includes(name))traits['daily-storage']=.5;
    if(['delfín','ballena','foca','morsa','hipopótamo','cocodrilo'].includes(name))traits['daily-surface']=1;
    if(['rana','tortuga'].includes(name))traits['daily-surface']=.5;
    if(['tenedor','rastrillo','peine'].includes(name))traits['daily-prongs']=1;
